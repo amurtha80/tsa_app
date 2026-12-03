@@ -3,6 +3,20 @@ FlyASAP — Airport Security Advance Planning
 
 ---
 
+## 2026-12-03
+
+### Pi — SD Card Growth / Chromium Temp Leak: How to Handle Going Forward
+- Symptom class: Pi root SD card (`/`) creeps toward full; scrape cycles slow, time out, or hard-fail, and the watchdog emails about gaps. A near-full SD card (and a stalled journald) is the first thing to rule out for any multi-airport gap.
+- Check order when `/` grows: (1) `df -h /` vs. `du` total — a large mismatch means root-only or deleted-but-open files, which a non-root `du` cannot see; (2) `sudo du -xh --max-depth=2 /`; (3) `sudo lsof +L1`; (4) journal size; (5) disabled snap revisions.
+- Snap-confined chromium keeps its own root-owned private `/tmp` (`/tmp/snap-private-tmp/snap.chromium/tmp`). It is invisible to a normal-user `du`/`ls` and is outside what `zz_delete_temp_files.R` sweeps, so it can fill the disk silently. Check it with sudo whenever the SD card grows.
+- Root cause was Chrome's component updater re-downloading on every fresh-profile launch and being killed before it could clean up. Fix: `--disable-component-update` and `--disable-background-networking` passed via `chromote::set_chrome_args()` at every chromote launch site (the arg store is per R process, so any callr subprocess needs its own call). Verified by trend: no large downloads in the temp dir after the change. Any new chromote launch site must set the same flags.
+- Residual small per-launch dirs still accumulate slowly in that root-owned temp dir; a periodic root-level `find ... -mmin +30` sweep is the safety net if it ever matters. Always keep an age filter so a running Chrome is not touched.
+- Verify a flag/launch change in the real scraper, not just a scratch test: scratch tests run while the Pi is loaded can fail for load reasons (page-load/navigate timeouts) and look like a flag problem. Run a no-flags control and repeat the failing configuration before concluding.
+- Keep the journal capped (drop-in under `/etc/systemd/journald.conf.d/` with `SystemMaxUse` and `SystemKeepFree`); an uncapped journal plus a stall corrupted it once.
+- `/etc/fstab` SSD entry should carry `nofail` (with a device timeout) so a missing SSD cannot hang a headless Pi in emergency mode; run `findmnt --verify` and `daemon-reload` after editing.
+- Before an OS update/reboot of the Pi: free disk first; hold the R stack (`r-base*` and all `r-cran-*`) so an OS upgrade does not change R packages (stale-package ABI mismatches have broken this Pi before) and upgrade R as its own deliberate step; refresh the apt index first (r2u replaces package files, so a stale index gives 404s — never use `--fix-missing`); reboot just after a scrape cycle; afterward confirm `/mnt/ssd` is `/dev/sda1`, timers are scheduled, and the next cycle succeeds.
+- Backup pull on the desktop: it has no retry and a boot-time run can fail if the network is not up yet (a missed boot just catches up on the next pull). Its watermark pull also skips rows that arrive late with older timestamps, so periodically compare per-airport counts against the Pi.
+
 ## 2026-10-28
 
 ### Summary Build + App — Out-of-Sequence Chart Bars Fix
