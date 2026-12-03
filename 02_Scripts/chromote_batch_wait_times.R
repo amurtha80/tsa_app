@@ -93,6 +93,11 @@ scrape_tsa_data_chromote_batch <- function() {
   on.exit(close_shared_browser(), add = TRUE)
 
   options(chromote.headless = "new")
+  # Stop Chrome's component updater re-downloading ~20MB per launch into the
+  # snap-private /tmp (root-owned, never swept) -- see 2026-12-03 SD-card incident.
+  chromote::set_chrome_args(c(chromote::get_chrome_args(),
+                              "--disable-component-update",
+                              "--disable-background-networking"))
   # Chrome binary: let chromote auto-detect an installed browser -- do NOT
   # pin via chromote::local_chrome_version(binary = "chrome-headless-shell").
   # See project_pi_chromote_arm64_binary_fix memory.
@@ -196,6 +201,9 @@ scrape_tsa_data_chromote_batch <- function() {
       library(dplyr); library(glue); library(lubridate)
 
       options(chromote.headless = "new")
+      chromote::set_chrome_args(c(chromote::get_chrome_args(),
+                                  "--disable-component-update",
+                                  "--disable-background-networking"))
 
       parse_atl <- function(page) {
         # .atl-wt-card cards populate via client-side AJAX after the load
