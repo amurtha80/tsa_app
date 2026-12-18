@@ -3,6 +3,17 @@ FlyASAP — Airport Security Advance Planning
 
 ---
 
+## 2026-12-17
+
+### App — DFW C10 No-Recent-Data Banner
+- Symptom: validation flagged DFW C10 ("present 5/7 prior days; absent yesterday"). Read-only queries: last C10 row 2026-11-05 17:07:03 UTC, PreCheck only (C10 never had general/priority data); all 15 other DFW checkpoints current. The live LocusLabs `dynamic-poi` feed (203 POIs, 27 security) has no C10 POI in any category.
+- Not a scraper bug (checkpoint discovery is dynamic) and not a relabel (no replacement POI). dfwairport.com's own map still lists C10, but its tooltip shows a stale last-update; DFW's undated construction page still lists C10 as "TSA PreCheck only". The lane may physically be open; its data feed is gone. Cause unconfirmed.
+- C11 PreCheck is unrelated: C11 has never had PreCheck data (DFW lists C11 as General + Priority only).
+- Fix: `checkpoint_coverage_notes` lookup (keyed "AIRPORT|CHECKPOINT") added to `app.R`, and the `airport_coverage_note` renderUI extended to show it alongside any airport-level note. Entry: `"DFW|C10"` ("stopped being published on 11/05/2026, historical data shown").
+- Deliberately NOT `is_active = FALSE`: that flag NAs out all history in the summary build and shows "not currently in use", which would hide C10's history. C10 stays `is_active = TRUE`. No DB writes.
+- History persists: the summary build keeps 365 days measured from the table's latest date.
+- To remove: delete the `"DFW|C10"` entry when the feed resumes (see todo_list.txt).
+
 ## 2026-12-03
 
 ### Pi — SD Card Growth / Chromium Temp Leak: How to Handle Going Forward

@@ -153,6 +153,12 @@ RShiny Mobile App TSA Historical Wait Times
   change needed, just a data row per the append-only convention.
 
 ### Housekeeping
+- DFW C10: LocusLabs feed stopped publishing C10 (PreCheck-only) on 2026-11-05;
+  app shows a "no recent data" banner via `checkpoint_coverage_notes` in `app.R`.
+  Periodically check whether the `dynamic-poi` feed lists C10 again (and whether
+  dfwairport.com shows it open). When data resumes, delete the `"DFW|C10"` entry
+  from `checkpoint_coverage_notes` and redeploy. If DFW confirms a permanent
+  closure, decide between keeping the banner or marking `is_active = FALSE`.
 - DFW: one stray `tsa_wait_times` row (airport='DFW', checkpoint='A7',
   datetime 2026-09-07 16:45:45 UTC) still needs merging to checkpoint='A12'
   — written by the last scrape cycle before the A7->A12 relabel fix
