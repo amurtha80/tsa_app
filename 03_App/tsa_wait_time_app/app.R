@@ -73,6 +73,12 @@ airport_coverage_notes <- c(
   LAX = "flyLAX currently publishes live wait times for the TBIT (International) checkpoint only. LAX has additional checkpoints at most other terminals that are not yet available here."
 )
 
+# Checkpoint-level coverage notes, keyed "AIRPORT|CHECKPOINT". Shown in addition
+# to any airport-level note. Remove an entry when live data resumes.
+checkpoint_coverage_notes <- c(
+  "DFW|C10" = "Live wait times for this checkpoint stopped being published on 11/05/2026. Historical data is shown, but there is no recent data."
+)
+
 
 # Derived UI inputs ----
 
@@ -569,14 +575,20 @@ server <- function(input, output, session) {
 
   output$airport_coverage_note <- renderUI({
     req(input$select_airport)
-    note <- airport_coverage_notes[input$select_airport]
-    if (is.na(note)) return(NULL)
-
-    tags$div(
-      class = "asap-coverage-note",
-      icon("circle-info"),
-      tags$span(unname(note))
+    notes <- c(
+      airport_coverage_notes[input$select_airport],
+      checkpoint_coverage_notes[paste(input$select_airport, input$select_checkpoint, sep = "|")]
     )
+    notes <- notes[!is.na(notes)]
+    if (length(notes) == 0) return(NULL)
+
+    lapply(unname(notes), function(n) {
+      tags$div(
+        class = "asap-coverage-note",
+        icon("circle-info"),
+        tags$span(n)
+      )
+    })
   })
 
 
